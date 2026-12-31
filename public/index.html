@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spada Code · AI 结对编程工作台</title>
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/spadaapi-mark.png" alt="spadaapi" />
+      <div class="brand-text"><span>spadaapi</span><strong>Spada Code</strong></div>
+    </div>
+    <div class="ws-chip" title="当前工作区">
+      <svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <b id="wsName">workspace</b><span id="wsBranch">main</span>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="modelChip">model: —</span>
+      <span class="chip" id="statusChip"><i class="dot"></i><em>演示模式</em></span>
+      <button class="btn ghost" id="btnTopSettings">接口与模型</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- Explorer -->
+    <aside class="explorer">
+      <div class="side-head">
+        <span>资源管理器</span>
+        <button class="icon-sm" id="btnRefresh" title="刷新文件树">⟳</button>
+      </div>
+      <div class="tree" id="tree"></div>
+
+      <div class="git-box">
+        <div class="git-head">
+          <span>源代码管理</span>
+          <i id="gitBadge">0</i>
+        </div>
+        <div class="git-changes" id="gitChanges"></div>
+        <input type="text" id="commitMsg" placeholder="提交说明，如：fix: 除零保护与单测" />
+        <div class="git-actions">
+          <button class="btn commit" id="btnCommit">提交</button>
+          <button class="btn ghost sm" id="btnInitGit" hidden>初始化 Git 仓库</button>
+        </div>
+        <div class="git-hint" id="gitHint">变更会先写入工作区，再由 git 提交</div>
+      </div>
+    </aside>
+
+    <!-- Editor + terminal -->
+    <main class="center">
+      <section class="editor">
+        <div class="tabs" id="tabs"></div>
+        <div class="editor-body">
+          <div class="gutter" id="gutter"></div>
+          <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+        <div class="editor-status">
+          <span id="cursorInfo">Ln 1, Col 1</span>
+          <span id="langInfo">Python</span>
+          <span id="fileState">已保存</span>
+        </div>
+      </section>
+
+      <section class="terminal">
+        <div class="term-head">
+          <div class="term-tabs"><span class="on">操作日志</span><span>问题</span><span>输出</span></div>
+          <button class="icon-sm" id="termClear" title="清空">清空</button>
+        </div>
+        <div class="term-body" id="termBody"></div>
+      </section>
+    </main>
+
+    <!-- AI pair programmer -->
+    <aside class="agent">
+      <div class="agent-head">
+        <div class="agent-title"><b>AI 结对编程</b><span id="agentModel">—</span></div>
+        <span class="role-badge" id="roleBadge">编码</span>
+      </div>
+      <div class="role-chips" id="roleChips"></div>
+      <div class="role-desc" id="roleDesc"></div>
+      <div class="chat" id="chat"></div>
+      <div class="attach" id="attach"></div>
+      <div class="agent-input">
+        <textarea id="prompt" rows="2" placeholder="描述任务，Enter 发送，Shift+Enter 换行"></textarea>
+        <div class="agent-actions">
+          <label class="ctx-toggle"><input type="checkbox" id="ctxCurrent" checked /> 附带当前文件</label>
+          <button class="btn primary" id="btnSend">发送</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <div class="sb-left">
+      <span class="sb-item" id="sbBranch">⎇ main*</span>
+      <span class="sb-item" id="sbChanges">0 个变更</span>
+    </div>
+    <div class="sb-right">
+      <span class="sb-item">Spaces: 4</span>
+      <span class="sb-item">UTF-8</span>
+      <span class="sb-item">LF</span>
+      <span class="sb-item">Python</span>
+      <span class="sb-item brand-sb"><img src="assets/spadaapi-mark.png" alt="" /> spadaapi</span>
+    </div>
+  </footer>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-mask" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-label="模型与接口设置">
+    <div class="modal-head">
+      <div><h3>模型与接口设置</h3><p>为编码助手接入任意 OpenAI / Anthropic 兼容模型。</p></div>
+      <button class="icon-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>接口地址 Base URL</span><input type="text" id="cfgBaseUrl" placeholder="https://spadaapi.com/v1" spellcheck="false" /></label>
+      <div class="field-row">
+        <label class="field"><span>协议格式</span>
+          <select id="cfgApiStyle"><option value="openai">OpenAI 兼容（/chat/completions）</option><option value="anthropic">Anthropic 兼容（/messages）</option></select>
+        </label>
+        <label class="field"><span>API Key</span><input type="password" id="cfgApiKey" placeholder="sk-…（仅保存在本机浏览器）" autocomplete="off" spellcheck="false" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field grow"><span>模型名称</span><input type="text" id="cfgModel" placeholder="claude-sonnet-4-5 / gpt-4o-mini" list="modelList" spellcheck="false" /><datalist id="modelList"></datalist></label>
+        <button class="btn ghost fetch-btn" id="btnFetchModels">拉取模型列表</button>
+      </div>
+      <div class="field-row three">
+        <label class="field"><span>temperature <b id="lblTemp">0.3</b></span><input type="range" id="cfgTemperature" min="0" max="2" step="0.1" /></label>
+        <label class="field"><span>top_p <b id="lblTopP">1.0</b></span><input type="range" id="cfgTopP" min="0.1" max="1" step="0.05" /></label>
+        <label class="field"><span>最大输出 tokens</span><input type="number" id="cfgMaxTokens" min="256" max="32768" step="256" /></label>
+      </div>
+      <label class="field"><span>系统提示词（追加到角色设定）</span><textarea id="cfgSystem" rows="2" placeholder="可选：如统一使用中文注释"></textarea></label>
+      <div class="modal-msg" id="settingsMsg"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnTestConn">测试连接</button><div class="spacer"></div>
+      <button class="btn ghost" id="btnResetCfg">恢复默认</button>
+      <button class="btn primary" id="btnSaveCfg">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
