@@ -1,0 +1,27 @@
+{
+  "name": "spada-code",
+  "version": "1.0.0",
+  "private": false,
+  "description": "AI coding cockpit with multi-role agents, patch preview, workspace file tree and one-click git commits.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "server.js",
+  "port": 8783,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai",
+    "open-source",
+    "spadaapi",
+    "openai-compatible",
+    "llm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spadaapi/spada-code"
+  }
+}
